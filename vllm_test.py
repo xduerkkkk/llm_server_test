@@ -1,4 +1,5 @@
 import time
+import sys
 import csv
 import numpy as np
 import asyncio
@@ -47,10 +48,11 @@ def run_latency_benchmark(args):
     prompt= 'Tell me a joke about a programmer'
 
     latencies=[]
-    print('先预热一次')
+   # 所有“悄悄话”都应该发往stderr
+    print('先预热一次', file=sys.stderr) 
     llm.generate(prompt,sampling_params)
 
-    print('预热完毕，开始测试')
+    print('预热完毕，开始测试', file=sys.stderr)
     for _ in range(10):
         start_time = time.perf_counter()
         outputs = llm.generate(prompt,sampling_params,use_tqdm=True)
@@ -58,8 +60,10 @@ def run_latency_benchmark(args):
         latencies.append(end_time-start_time)
 
     avg_latency = np.mean(latencies)
-    print(f"配置: 模型={args.model}, 量化={args.quantization}, TP={args.tensor_parallel_size}, KV Cache={args.kv_cache_dtype}")
-    print(f"平均单条推理延迟: {avg_latency:.4f} 秒")
+    print(f"配置: 模型={args.model}, 量化={args.quantization}, TP={args.tensor_parallel_size}, KV Cache={args.kv_cache_dtype}",file=sys.stderr)
+    print(f"平均单条推理延迟: {avg_latency:.4f} 秒",file=sys.stderr)
+    quant_str = args.quantization if args.quantization else 'None'
+    print(f"latency,{args.model},{quant_str},{args.tensor_parallel_size},{args.kv_cache_dtype},1,{avg_latency:.4f},N/A")
 
 
 
@@ -92,7 +96,7 @@ async def run_throughput_benchmark(args):
             get_final_output(llm.generate(prompt, sampling_params,request_id=f'req-{i}'))
         )
     
-    print(f'现在要处理{args.concurrency}个并发请求')
+    print(f'现在要处理{args.concurrency}个并发请求', file=sys.stderr)
     
 
     start_time = time.perf_counter()
@@ -109,11 +113,16 @@ async def run_throughput_benchmark(args):
 
     throughput = total_tokens / total_time
    
-    print(f"\n--- 吞吐量测试结果 ---")
-    print(f"配置: 模型={args.model}, 量化={args.quantization}, TP={args.tensor_parallel_size}, KV Cache={args.kv_cache_dtype}, 并发量={args.concurrency}")
-    print(f"总耗时: {total_time:.4f} 秒")
-    print(f"总处理Token数 (输出): {total_tokens}")
-    print(f"吞吐率: {throughput:.4f} tokens/秒")
+    print(f"\n--- 吞吐量测试结果 ---", file=sys.stderr)
+    print(f"配置: 模型={args.model}, 量化={quant_str}, TP={args.tensor_parallel_size}, KV Cache={args.kv_cache_dtype}, 并发量={args.concurrency}", file=sys.stderr)
+    print(f"总耗时: {total_time:.4f} 秒", file=sys.stderr)
+    print(f"总处理Token数 (输入+输出): {total_tokens}", file=sys.stderr)
+    print(f"吞吐率: {throughput:.4f} tokens/秒", file=sys.stderr)
+    
+    # 新增：打印CSV格式的结果行
+    quant_str = args.quantization if args.quantization else 'None'
+    # 注意延迟部分用'N/A'占位
+    print(f"throughput,{args.model},{quant_str},{args.tensor_parallel_size},{args.kv_cache_dtype},{args.concurrency},N/A,{throughput:.4f}")
 
         
 

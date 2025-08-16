@@ -1,4 +1,5 @@
 import time
+import sys
 import csv
 import numpy as np
 import asyncio
@@ -11,28 +12,30 @@ def main():
     # 1. 这是我们的总指挥部
     # 2. 负责解析命令行参数
     args = parse_arguments()
-
+    print("benchmark_mode,model_name,precision,tp_size,pp_size,concurrency,latency_avg_s,throughput_tokens_per_s")
     # 3. 根据参数，决定是去测延迟还是测吞吐
     if args.benchmark_mode == 'latency':
         run_latency_benchmark(args)
     elif args.benchmark_mode == 'throughput':
         asyncio.run(run_throughput_benchmark(args))
     else:
-        print("无效的模式，请选择 'latency' 或 'throughput'")
+        print("无效的模式，请选择 'latency' 或 'throughput'", file=sys.stderr)
 
 def parse_arguments():
-    # 定义和解析所有命令行参数,返回的东西就当作args
-    
+    parser = argparse.ArgumentParser(description='TensorRT-LLM 性能基准测试脚本')
+
+    # --- 核心参数 ---
     parser.add_argument("--engine_dir", type=str, required=True, help="编译好的TensorRT-LLM引擎路径")
     parser.add_argument("--tokenizer_dir", type=str, required=True, help="Tokenizer的路径")
     parser.add_argument("--benchmark_mode", type=str, default="latency", choices=['latency', 'throughput'], help="测试模式")
     parser.add_argument("--concurrency", type=int, default=8, help="并发请求数 (仅用于吞吐量测试)")
 
-    # --- 用于报告的元数据参数 (修正1的关键) ---
+    # --- 用于报告的元数据参数 ---
     parser.add_argument("--model_name", type=str, default="Qwen2-7B", help="用于报告的模型名称")
     parser.add_argument("--precision", type=str, default="FP16", help="用于报告的引擎精度 (例如: FP16, INT4_GPTQ)")
     parser.add_argument("--tp_size", type=int, default=1, help="用于报告的张量并行大小")
-
+    parser.add_argument("--pp_size", type=int, default=1, help="用于报告的流水线并行大小") # 新增
+    
     return parser.parse_args()
 
 
@@ -49,14 +52,14 @@ def run_latency_benchmark(args):
     prompt= 'Tell me a joke about a programmer'
     input_ids = tokenizer.encode(prompt, return_tensors="pt").to("cuda")
     latencies=[]
-    print('先预热一次')
+    print('先预热一次',file=sys.stderr)
     session.generate(
     input_ids,
     sampling_config=sampling_config,
     max_new_tokens=200
     )
 
-    print('预热完毕，开始测试')
+    print('预热完毕，开始测试',file=sys.stderr)
     for _ in range(10):
         start_time = time.perf_counter()
         session.generate(
@@ -68,10 +71,9 @@ def run_latency_benchmark(args):
         latencies.append(end_time-start_time)
 
     avg_latency = np.mean(latencies)
-    print(f"配置: 模型={args.model}, 量化={args.quantization}, TP={args.tensor_parallel_size}, KV Cache={args.kv_cache_dtype}")
-    print(f"平均单条推理延迟: {avg_latency:.4f} 秒")
-
-
+    print(f"配置: 模型={args.model}, 量化={args.quantization}, TP={args.tensor_parallel_size}, KV Cache={args.kv_cache_dtype}",file=sys.stderr)
+    print(f"平均单条推理延迟: {avg_latency:.4f} 秒",file=sys.stderr)
+    print(f"latency,{args.model_name},{args.precision},{args.tp_size},{args.pp_size},1,{avg_latency:.4f},N/A")
 
 prompts_dataset = [f"Tell me joke number {i}" for i in range(128)]
 
@@ -101,7 +103,7 @@ def run_throughput_benchmark(args):
         return input_tokens, output_tokens
 
     # 2. 使用线程池来并发执行
-    print(f"正在发送 {args.concurrency} 个并发请求...")
+    print(f"正在发送 {args.concurrency} 个并发请求...",file=sys.stderr)
     start_time = time.perf_counter()
 
     with ThreadPoolExecutor(max_workers=args.concurrency) as executor:
@@ -120,15 +122,16 @@ def run_throughput_benchmark(args):
     total_tokens = total_input_tokens + total_output_tokens
     throughput = total_tokens / total_time
     
-    print(f"\n--- 吞吐量测试结果 ---")
-    print(f"配置: 模型={args.model_name}, 精度={args.precision}, TP={args.tp_size}, 并发量={args.concurrency}")
-    print(f"总耗时: {total_time:.4f} 秒")
-    print(f"总处理Token数 (输入+输出): {total_tokens}")
-    print(f"吞吐率: {throughput:.4f} tokens/秒")
-
+    print(f"\n--- 吞吐量测试结果 ---",file=sys.stderr)
+    print(f"配置: 模型={args.model_name}, 精度={args.precision}, TP={args.tp_size}, 并发量={args.concurrency}",file=sys.stderr)
+    print(f"总耗时: {total_time:.4f} 秒",file=sys.stderr)
+    print(f"总处理Token数 (输入+输出): {total_tokens}",file=sys.stderr)
+    print(f"吞吐率: {throughput:.4f} tokens/秒",file=sys.stderr)
+    
+    print(f"throughput,{args.model_name},{args.precision},{args.tp_size},{args.pp_size},{args.concurrency},N/A,{throughput:.4f}")
         
 
-# 这使得我们的代码像一个组织良好的公司，各部门权责分明
+
 if __name__ == "__main__":
 
 
