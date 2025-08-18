@@ -4,4 +4,3 @@ transformers # 用来加载模型和tokenizer
 torch
 accelerate
 sentencetransformers
-mamba install -y pytorch torchvision torchaudio transformers accelerate -c pytorch -c conda-forge

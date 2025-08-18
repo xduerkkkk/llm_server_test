@@ -1,0 +1,16 @@
+benchmark_mode,model,quantization,tp_size,kv_cache,concurrency,latency_avg_s,throughput_tokens_per_s
+INFO 08-18 09:13:15 [__init__.py:235] Automatically detected platform cuda.
+WARNING 08-18 09:13:27 [topk_topp_sampler.py:59] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+latency,../Qwen-7B-Instruct-AWQ,None,1,auto,1,0.3467,N/A
+INFO 08-18 09:14:39 [__init__.py:235] Automatically detected platform cuda.
+WARNING 08-18 09:14:51 [topk_topp_sampler.py:59] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+throughput,../Qwen-7B-Instruct-AWQ,None,1,auto,4,N/A,232.1396
+INFO 08-18 09:15:20 [__init__.py:235] Automatically detected platform cuda.
+WARNING 08-18 09:15:32 [topk_topp_sampler.py:59] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+throughput,../Qwen-7B-Instruct-AWQ,None,1,auto,8,N/A,381.8851
+INFO 08-18 09:16:02 [__init__.py:235] Automatically detected platform cuda.
+WARNING 08-18 09:16:15 [topk_topp_sampler.py:59] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+throughput,../Qwen-7B-Instruct-AWQ,None,1,auto,16,N/A,398.3744
+INFO 08-18 09:16:47 [__init__.py:235] Automatically detected platform cuda.
+WARNING 08-18 09:17:00 [topk_topp_sampler.py:59] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+throughput,../Qwen-7B-Instruct-AWQ,None,1,auto,32,N/A,645.4389

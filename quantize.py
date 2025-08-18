@@ -1,7 +1,7 @@
 from awq import AutoAWQForCausalLM
 from transformers import AutoTokenizer
-model_path = 'Qwen/Qwen2-7B-Instruct'
-quant_path = 'Qwen/Qwen2-7B-Instruct-AWQ-4bit' # 量化后新模型的保存路径
+model_path = '../Qwen2-7B-Instruct'
+quant_path = '../Qwen2-7B-Instruct-AWQ-4bit' # 量化后新模型的保存路径
 
 # 1. 定义你的量化配置，这里你可以完全控制！
 quant_config = { 

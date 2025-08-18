@@ -1,4 +1,5 @@
 import time
+import logging
 import sys
 import csv
 import numpy as np
@@ -7,6 +8,9 @@ from vllm import LLM,SamplingParams
 from vllm import AsyncLLMEngine
 from vllm.engine.arg_utils import AsyncEngineArgs
 import argparse
+
+logging.getLogger("vllm").setLevel(logging.WARNING)
+
 def main():
     # 1. 这是我们的总指挥部
     # 2. 负责解析命令行参数
@@ -42,7 +46,7 @@ def run_latency_benchmark(args):
         tensor_parallel_size=args.tensor_parallel_size,
         kv_cache_dtype=args.kv_cache_dtype,
         trust_remote_code=True,
-        gpu_memory_utilization=0.4
+        gpu_memory_utilization=0.9
     )
     sampling_params = SamplingParams(temperature=0.7, top_p=0.95,max_tokens=200)
     prompt= 'Tell me a joke about a programmer'
@@ -76,7 +80,7 @@ async def run_throughput_benchmark(args):
         tensor_parallel_size=args.tensor_parallel_size,
         kv_cache_dtype=args.kv_cache_dtype,
         trust_remote_code=True,
-        gpu_memory_utilization=0.6 # 在AutoDL上可以调高到0.9
+        gpu_memory_utilization=0.9 # 在AutoDL上可以调高到0.9
     )
     llm = AsyncLLMEngine.from_engine_args(engine_args)
     
@@ -112,7 +116,8 @@ async def run_throughput_benchmark(args):
         total_tokens += len(output.outputs[0].token_ids)
 
     throughput = total_tokens / total_time
-   
+
+    quant_str = args.quantization if args.quantization else 'None'
     print(f"\n--- 吞吐量测试结果 ---", file=sys.stderr)
     print(f"配置: 模型={args.model}, 量化={quant_str}, TP={args.tensor_parallel_size}, KV Cache={args.kv_cache_dtype}, 并发量={args.concurrency}", file=sys.stderr)
     print(f"总耗时: {total_time:.4f} 秒", file=sys.stderr)
@@ -120,7 +125,7 @@ async def run_throughput_benchmark(args):
     print(f"吞吐率: {throughput:.4f} tokens/秒", file=sys.stderr)
     
     # 新增：打印CSV格式的结果行
-    quant_str = args.quantization if args.quantization else 'None'
+    
     # 注意延迟部分用'N/A'占位
     print(f"throughput,{args.model},{quant_str},{args.tensor_parallel_size},{args.kv_cache_dtype},{args.concurrency},N/A,{throughput:.4f}")
 
